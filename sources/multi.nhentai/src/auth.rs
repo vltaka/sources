@@ -105,14 +105,8 @@ fn get_json_with_auth<T: DeserializeOwned>(
 
 		return match response.get_json_owned::<T>() {
 			Ok(value) => Ok(value),
-			Err(error) => {
-				let is_missing_field = match &error {
-					AidokuError::JsonParseError(json_error) => {
-						json_error.to_string().contains("missing field")
-					}
-					_ => false,
-				};
-				let classification = if is_missing_field {
+			Err(AidokuError::JsonParseError(json_error)) => {
+				let classification = if json_error.as_ref().to_string().contains("missing field") {
 					"json_missing_field"
 				} else {
 					"json_decode_or_schema_error"
@@ -121,6 +115,12 @@ fn get_json_with_auth<T: DeserializeOwned>(
 					"[nhentai] endpoint={endpoint} status={status} response_type={response_type} classification={classification}"
 				);
 				bail!("nhentai returned JSON that does not match the expected API response")
+			}
+			Err(_) => {
+				println!(
+					"[nhentai] endpoint={endpoint} status={status} response_type={response_type} classification=response_read_error"
+				);
+				bail!("nhentai API response could not be read")
 			}
 		};
 	}
