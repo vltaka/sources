@@ -5,7 +5,10 @@ use aidoku::{
 	WebLoginHandler,
 	alloc::{String, Vec, string::ToString, vec},
 	helpers::uri::encode_uri_component,
-	imports::error::AidokuError,
+	imports::{
+		error::AidokuError,
+		net::{TimeUnit, set_rate_limit},
+	},
 	prelude::*,
 };
 
@@ -30,6 +33,7 @@ struct NHentai {
 
 impl Source for NHentai {
 	fn new() -> Self {
+		set_rate_limit(2, 1, TimeUnit::Seconds);
 		Self {
 			cache: RefCell::new(None),
 		}
@@ -46,7 +50,7 @@ impl Source for NHentai {
 			&& let Ok(id) = q.parse::<i32>()
 		{
 			let url = format!("{API_URL}/galleries/{id}");
-			let gallery: NHentaiGallery = auth::request_get(&url)?.json_owned()?;
+			let gallery: NHentaiGallery = auth::get_json(&url, "gallery")?;
 			return Ok(MangaPageResult {
 				entries: vec![gallery.into()],
 				has_next_page: false,
@@ -129,7 +133,7 @@ impl Source for NHentai {
 			"{API_URL}/search?query={}&page={page}&sort={sort}",
 			encode_uri_component(combined_query),
 		);
-		let response: NHentaiSearchResponse = auth::request_get(&url)?.json_owned()?;
+		let response: NHentaiSearchResponse = auth::get_json(&url, "search")?;
 
 		let entries = response
 			.result
@@ -152,7 +156,7 @@ impl Source for NHentai {
 	) -> Result<Manga> {
 		if needs_details || needs_chapters {
 			let url = format!("{API_URL}/galleries/{}", manga.key);
-			let gallery: NHentaiGallery = auth::request_get(&url)?.json_owned()?;
+			let gallery: NHentaiGallery = auth::get_json(&url, "gallery")?;
 
 			if needs_details {
 				manga.copy_from(gallery.clone().into());
@@ -200,7 +204,7 @@ impl Source for NHentai {
 			}
 			_ => {
 				let api_url = format!("{API_URL}/galleries/{}", chapter.key);
-				auth::request_get(&api_url)?.json_owned()?
+				auth::get_json(&api_url, "gallery")?
 			}
 		};
 

@@ -3,10 +3,7 @@ use aidoku::{
 	Home, HomeComponent, HomeLayout, HomePartialResult, Listing, ListingKind, Manga, Result,
 	alloc::{Vec, vec},
 	helpers::uri::encode_uri_component,
-	imports::{
-		net::{Request, RequestError, Response},
-		std::send_partial_result,
-	},
+	imports::std::send_partial_result,
 	prelude::*,
 };
 
@@ -60,38 +57,38 @@ impl Home for NHentai {
 			query_parts.join(" ")
 		});
 
-		let responses: [core::result::Result<Response, RequestError>; 4] = Request::send_all([
-			// popular today
-			auth::request_get(&format!(
-				"{API_URL}/search?query={query}&page=1&sort=popular-today"
-			))?,
-			// popular week
-			auth::request_get(&format!(
-				"{API_URL}/search?query={query}&page=1&sort=popular-week"
-			))?,
-			// popular all
-			auth::request_get(&format!(
-				"{API_URL}/search?query={query}&page=1&sort=popular"
-			))?,
-			// latest
-			auth::request_get(&format!("{API_URL}/search?query={query}&page=1&sort=date"))?,
-		])
-		.try_into()
-		.expect("requests vec length should be 4");
-		let results: [Result<Vec<Manga>>; 4] = responses
-			.map(|res| res?.get_json::<NHentaiSearchResponse>())
-			.map(|res| {
-				Ok(res?
-					.result
-					.into_iter()
-					.map(|gallery| gallery.into())
-					.collect::<Vec<Manga>>())
-			});
-		let [popular_today, popular_week, popular_all, recent] = results;
-		let popular_today = popular_today?;
-		let popular_week = popular_week?;
-		let popular_all = popular_all?;
-		let recent = recent?;
+		let popular_today = auth::get_json::<NHentaiSearchResponse>(
+			&format!("{API_URL}/search?query={query}&page=1&sort=popular-today"),
+			"home_popular_today",
+		)?
+		.result
+		.into_iter()
+		.map(|gallery| gallery.into())
+		.collect::<Vec<Manga>>();
+		let popular_week = auth::get_json::<NHentaiSearchResponse>(
+			&format!("{API_URL}/search?query={query}&page=1&sort=popular-week"),
+			"home_popular_week",
+		)?
+		.result
+		.into_iter()
+		.map(|gallery| gallery.into())
+		.collect::<Vec<Manga>>();
+		let popular_all = auth::get_json::<NHentaiSearchResponse>(
+			&format!("{API_URL}/search?query={query}&page=1&sort=popular"),
+			"home_popular_all",
+		)?
+		.result
+		.into_iter()
+		.map(|gallery| gallery.into())
+		.collect::<Vec<Manga>>();
+		let recent = auth::get_json::<NHentaiSearchResponse>(
+			&format!("{API_URL}/search?query={query}&page=1&sort=date"),
+			"home_latest",
+		)?
+		.result
+		.into_iter()
+		.map(|gallery| gallery.into())
+		.collect::<Vec<Manga>>();
 
 		if !popular_today.is_empty() {
 			send_component(HomeComponent {

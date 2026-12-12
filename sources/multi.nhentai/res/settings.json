@@ -43,16 +43,16 @@
 	},
 	{
 		"type": "group",
-		"title": "Account",
-		"footer": "Use Web Login to complete nhentai's own web checks. The source only stores the session cookies needed for its API requests.",
+		"title": "Web Session",
+		"footer": "This captures nhentai.net cookies and checks whether its public API returns valid JSON. It cannot verify an account login. Cookies may help with web challenges, but cannot guarantee access or bypass IP-based rate limits.",
 		"items": [
 			{
 				"type": "login",
 				"key": "login",
-				"title": "Login",
+				"title": "Refresh Web Session",
 				"method": "web",
 				"url": "https://nhentai.net/login/",
-				"logoutTitle": "Logout",
+				"logoutTitle": "Clear Web Session",
 				"clearCookiesOnLogOut": true,
 				"notification": "login",
 				"refreshes": ["settings", "listings", "content"]
