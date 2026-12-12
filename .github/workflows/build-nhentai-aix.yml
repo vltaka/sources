@@ -1,0 +1,43 @@
+name: Build nhentai AIX
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch or tag that contains the nhentai changes
+        required: true
+        default: nhentai/api-key-v20
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.0"
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            sources/multi.nhentai/target/
+          key: ${{ runner.os }}-cargo-nhentai-${{ hashFiles('sources/multi.nhentai/Cargo.lock') }}
+      - name: Install Aidoku CLI
+        uses: ./.github/actions/install-aidoku-cli
+      - name: Package nhentai source
+        run: |
+          set -euo pipefail
+          cd sources/multi.nhentai
+          aidoku package
+      - name: Upload installable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nhentai-v20-aix
+          path: sources/multi.nhentai/package.aix
+          if-no-files-found: error
+          retention-days: 14
