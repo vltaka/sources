@@ -40,5 +40,23 @@
 				"refreshes": ["content"]
 			}
 		]
+	},
+	{
+		"type": "group",
+		"title": "Account",
+		"footer": "Use Web Login to complete nhentai's own web checks. The source only stores the session cookies needed for its API requests.",
+		"items": [
+			{
+				"type": "login",
+				"key": "login",
+				"title": "Login",
+				"method": "web",
+				"url": "https://nhentai.net/login/",
+				"logoutTitle": "Logout",
+				"clearCookiesOnLogOut": true,
+				"notification": "login",
+				"refreshes": ["settings", "listings", "content"]
+			}
+		]
 	}
 ]

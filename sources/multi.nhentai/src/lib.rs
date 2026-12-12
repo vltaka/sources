@@ -1,13 +1,15 @@
 #![no_std]
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
-	MangaPageResult, Page, PageContent, Result, Source,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, HashMap, Listing, ListingProvider,
+	Manga, MangaPageResult, NotificationHandler, Page, PageContent, Result, Source,
+	WebLoginHandler,
 	alloc::{String, Vec, string::ToString, vec},
 	helpers::uri::encode_uri_component,
-	imports::{error::AidokuError, net::Request},
+	imports::error::AidokuError,
 	prelude::*,
 };
 
+mod auth;
 mod home;
 mod models;
 mod settings;
@@ -44,9 +46,7 @@ impl Source for NHentai {
 			&& let Ok(id) = q.parse::<i32>()
 		{
 			let url = format!("{API_URL}/galleries/{id}");
-			let gallery: NHentaiGallery = Request::get(&url)?
-				.header("User-Agent", USER_AGENT)
-				.json_owned()?;
+			let gallery: NHentaiGallery = auth::request_get(&url)?.json_owned()?;
 			return Ok(MangaPageResult {
 				entries: vec![gallery.into()],
 				has_next_page: false,
@@ -129,9 +129,7 @@ impl Source for NHentai {
 			"{API_URL}/search?query={}&page={page}&sort={sort}",
 			encode_uri_component(combined_query),
 		);
-		let response: NHentaiSearchResponse = Request::get(&url)?
-			.header("User-Agent", USER_AGENT)
-			.json_owned()?;
+		let response: NHentaiSearchResponse = auth::request_get(&url)?.json_owned()?;
 
 		let entries = response
 			.result
@@ -154,9 +152,7 @@ impl Source for NHentai {
 	) -> Result<Manga> {
 		if needs_details || needs_chapters {
 			let url = format!("{API_URL}/galleries/{}", manga.key);
-			let gallery: NHentaiGallery = Request::get(&url)?
-				.header("User-Agent", USER_AGENT)
-				.json_owned()?;
+			let gallery: NHentaiGallery = auth::request_get(&url)?.json_owned()?;
 
 			if needs_details {
 				manga.copy_from(gallery.clone().into());
@@ -204,9 +200,7 @@ impl Source for NHentai {
 			}
 			_ => {
 				let api_url = format!("{API_URL}/galleries/{}", chapter.key);
-				Request::get(&api_url)?
-					.header("User-Agent", USER_AGENT)
-					.json_owned()?
+				auth::request_get(&api_url)?.json_owned()?
 			}
 		};
 
@@ -293,4 +287,28 @@ impl DeepLinkHandler for NHentai {
 	}
 }
 
-register_source!(NHentai, Home, ListingProvider, DeepLinkHandler);
+impl WebLoginHandler for NHentai {
+	fn handle_web_login(&self, key: String, cookies: HashMap<String, String>) -> Result<bool> {
+		if key != "login" {
+			return Ok(false);
+		}
+		auth::capture_web_login(cookies)
+	}
+}
+
+impl NotificationHandler for NHentai {
+	fn handle_notification(&self, notification: String) {
+		if notification == "login" {
+			auth::handle_login_notification();
+		}
+	}
+}
+
+register_source!(
+	NHentai,
+	Home,
+	ListingProvider,
+	DeepLinkHandler,
+	WebLoginHandler,
+	NotificationHandler
+);

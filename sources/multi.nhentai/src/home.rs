@@ -1,4 +1,4 @@
-use crate::{API_URL, NHentai, models::NHentaiSearchResponse, settings};
+use crate::{API_URL, NHentai, auth, models::NHentaiSearchResponse, settings};
 use aidoku::{
 	Home, HomeComponent, HomeLayout, HomePartialResult, Listing, ListingKind, Manga, Result,
 	alloc::{Vec, vec},
@@ -62,19 +62,19 @@ impl Home for NHentai {
 
 		let responses: [core::result::Result<Response, RequestError>; 4] = Request::send_all([
 			// popular today
-			Request::get(format!(
+			auth::request_get(&format!(
 				"{API_URL}/search?query={query}&page=1&sort=popular-today"
 			))?,
 			// popular week
-			Request::get(format!(
+			auth::request_get(&format!(
 				"{API_URL}/search?query={query}&page=1&sort=popular-week"
 			))?,
 			// popular all
-			Request::get(format!(
+			auth::request_get(&format!(
 				"{API_URL}/search?query={query}&page=1&sort=popular"
 			))?,
 			// latest
-			Request::get(format!("{API_URL}/search?query={query}&page=1&sort=date"))?,
+			auth::request_get(&format!("{API_URL}/search?query={query}&page=1&sort=date"))?,
 		])
 		.try_into()
 		.expect("requests vec length should be 4");
