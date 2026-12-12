@@ -43,18 +43,16 @@
 	},
 	{
 		"type": "group",
-		"title": "Web Session",
-		"footer": "This captures nhentai.net cookies and checks whether its public API returns valid JSON. It cannot verify an account login. Cookies may help with web challenges, but cannot guarantee access or bypass IP-based rate limits.",
+		"title": "API Access",
+		"footer": "Optional: create an API key in your nhentai account settings and paste it here. Requests use Authorization: Key. Web login cookies are not v2 API credentials.",
 		"items": [
 			{
-				"type": "login",
-				"key": "login",
-				"title": "Refresh Web Session",
-				"method": "web",
-				"url": "https://nhentai.net/login/",
-				"logoutTitle": "Clear Web Session",
-				"clearCookiesOnLogOut": true,
-				"notification": "login",
+				"type": "text",
+				"key": "apiKey",
+				"title": "API Key",
+				"placeholder": "Paste your nhentai API key",
+				"autocorrectionDisabled": true,
+				"autocapitalizationType": 0,
 				"refreshes": ["settings", "listings", "content"]
 			}
 		]

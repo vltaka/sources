@@ -1,8 +1,7 @@
 #![no_std]
 use aidoku::{
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, HashMap, Listing, ListingProvider,
-	Manga, MangaPageResult, NotificationHandler, Page, PageContent, Result, Source,
-	WebLoginHandler,
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider,
+	Manga, MangaPageResult, Page, PageContent, Result, Source,
 	alloc::{String, Vec, string::ToString, vec},
 	helpers::uri::encode_uri_component,
 	imports::{
@@ -33,7 +32,7 @@ struct NHentai {
 
 impl Source for NHentai {
 	fn new() -> Self {
-		set_rate_limit(2, 1, TimeUnit::Seconds);
+		set_rate_limit(1, 8, TimeUnit::Seconds);
 		Self {
 			cache: RefCell::new(None),
 		}
@@ -291,28 +290,4 @@ impl DeepLinkHandler for NHentai {
 	}
 }
 
-impl WebLoginHandler for NHentai {
-	fn handle_web_login(&self, key: String, cookies: HashMap<String, String>) -> Result<bool> {
-		if key != "login" {
-			return Ok(false);
-		}
-		auth::capture_web_login(cookies)
-	}
-}
-
-impl NotificationHandler for NHentai {
-	fn handle_notification(&self, notification: String) {
-		if notification == "login" {
-			auth::handle_login_notification();
-		}
-	}
-}
-
-register_source!(
-	NHentai,
-	Home,
-	ListingProvider,
-	DeepLinkHandler,
-	WebLoginHandler,
-	NotificationHandler
-);
+register_source!(NHentai, Home, ListingProvider, DeepLinkHandler);

@@ -6,6 +6,7 @@ const TITLE_PREFERENCE_KEY: &str = "titlePreference";
 const LANGUAGE_KEY: &str = "language";
 const BLOCKLIST_KEY: &str = "blocklist";
 const LIST_VIEWER_KEY: &str = "isListView";
+const API_KEY: &str = "apiKey";
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum TitlePreference {
@@ -37,6 +38,12 @@ pub fn get_language() -> Option<String> {
 		"zh" => Some("chinese".into()),
 		_ => None,
 	})
+}
+
+pub fn get_api_key() -> Option<String> {
+	defaults_get::<String>(API_KEY)
+		.map(|value| value.trim().into())
+		.filter(|value: &String| !value.is_empty())
 }
 
 pub fn get_blocklist() -> Vec<String> {
