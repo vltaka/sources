@@ -1,7 +1,8 @@
 use crate::{USER_AGENT, settings};
 use aidoku::{
 	Result,
-	imports::{net::Request, std::sleep},
+	alloc::string::ToString,
+	imports::{error::AidokuError, net::Request, std::sleep},
 	prelude::*,
 };
 use serde::de::DeserializeOwned;
@@ -105,8 +106,13 @@ fn get_json_with_auth<T: DeserializeOwned>(
 		return match response.get_json_owned::<T>() {
 			Ok(value) => Ok(value),
 			Err(error) => {
-				let error_text = error.to_string();
-				let classification = if error_text.contains("missing field") {
+				let is_missing_field = match &error {
+					AidokuError::JsonParseError(json_error) => {
+						json_error.to_string().contains("missing field")
+					}
+					_ => false,
+				};
+				let classification = if is_missing_field {
 					"json_missing_field"
 				} else {
 					"json_decode_or_schema_error"
